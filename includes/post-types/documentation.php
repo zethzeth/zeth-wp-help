@@ -64,7 +64,7 @@ class Zeths_WP_Help_Documentation {
             'show_ui'               => true,
             'show_in_menu'          => true,
             'menu_icon'             => 'dashicons-book-alt',
-            'menu_position'         => 25,
+            'menu_position'         => 1,
             'query_var'             => true,
             'rewrite'               => array( 'slug' => 'help' ),
             'capability_type'       => 'page',

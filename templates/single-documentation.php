@@ -131,43 +131,63 @@ get_header();
                         <?php the_content(); ?>
                     </div>
 
-                    <!-- Child Pages -->
+                    <!-- Previous/Next Navigation -->
                     <?php
-                    $children = get_children( array(
-                        'post_parent' => get_the_ID(),
-                        'post_type' => 'documentation',
-                        'post_status' => 'publish',
-                        'orderby' => 'menu_order title',
-                        'order' => 'ASC',
-                    ) );
+                    // Find previous and next posts in the sequence
+                    $current_id = get_the_ID();
 
-                    if ( ! empty( $children ) ) {
-                        // Filter by permissions
-                        $accessible_children = array();
-                        foreach ( $children as $child ) {
-                            if ( $permissions->can_view_documentation( $child->ID ) ) {
-                                $accessible_children[] = $child;
+                    // Create a flat list of all accessible docs in order
+                    $flat_docs = array();
+                    foreach ( $parent_docs as $parent ) {
+                        $flat_docs[] = $parent->ID;
+                        if ( isset( $child_docs[ $parent->ID ] ) ) {
+                            foreach ( $child_docs[ $parent->ID ] as $child ) {
+                                $flat_docs[] = $child->ID;
                             }
                         }
+                    }
 
-                        if ( ! empty( $accessible_children ) ) {
-                            echo '<div class="zeths-wp-help-children" style="margin-top: 40px; padding-top: 40px; border-top: 1px solid #ddd;">';
-                            echo '<h2 style="font-size: 20px;">' . esc_html__( 'Related Topics', 'zeths-wp-help' ) . '</h2>';
-                            echo '<ul style="list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px;">';
+                    // Find current position
+                    $current_position = array_search( $current_id, $flat_docs );
 
-                            foreach ( $accessible_children as $child ) {
-                                echo '<li style="border: 1px solid #ddd; border-radius: 4px; padding: 15px;">';
-                                echo '<h3 style="margin-top: 0; font-size: 16px;"><a href="' . esc_url( get_permalink( $child->ID ) ) . '" style="text-decoration: none; color: #0073aa;">' . esc_html( $child->post_title ) . '</a></h3>';
+                    $prev_id = null;
+                    $next_id = null;
 
-                                if ( has_excerpt( $child->ID ) ) {
-                                    echo '<p style="font-size: 14px; color: #666; margin: 0;">' . esc_html( get_the_excerpt( $child->ID ) ) . '</p>';
-                                }
-                                echo '</li>';
-                            }
+                    if ( $current_position !== false ) {
+                        if ( $current_position > 0 ) {
+                            $prev_id = $flat_docs[ $current_position - 1 ];
+                        }
+                        if ( $current_position < count( $flat_docs ) - 1 ) {
+                            $next_id = $flat_docs[ $current_position + 1 ];
+                        }
+                    }
 
-                            echo '</ul>';
+                    if ( $prev_id || $next_id ) {
+                        echo '<div class="zeths-wp-help-navigation" style="margin-top: 40px; padding-top: 40px; border-top: 1px solid #ddd; display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">';
+
+                        // Previous link
+                        if ( $prev_id ) {
+                            echo '<div class="nav-previous" style="text-align: left;">';
+                            echo '<span style="display: block; font-size: 12px; text-transform: uppercase; color: #666; margin-bottom: 5px;">' . esc_html__( 'Previous', 'zeths-wp-help' ) . '</span>';
+                            echo '<a href="' . esc_url( get_permalink( $prev_id ) ) . '" style="text-decoration: none; color: #0073aa; font-weight: 500;">';
+                            echo '&larr; ' . esc_html( get_the_title( $prev_id ) );
+                            echo '</a>';
+                            echo '</div>';
+                        } else {
+                            echo '<div></div>';
+                        }
+
+                        // Next link
+                        if ( $next_id ) {
+                            echo '<div class="nav-next" style="text-align: right;">';
+                            echo '<span style="display: block; font-size: 12px; text-transform: uppercase; color: #666; margin-bottom: 5px;">' . esc_html__( 'Next', 'zeths-wp-help' ) . '</span>';
+                            echo '<a href="' . esc_url( get_permalink( $next_id ) ) . '" style="text-decoration: none; color: #0073aa; font-weight: 500;">';
+                            echo esc_html( get_the_title( $next_id ) ) . ' &rarr;';
+                            echo '</a>';
                             echo '</div>';
                         }
+
+                        echo '</div>';
                     }
                     ?>
 
