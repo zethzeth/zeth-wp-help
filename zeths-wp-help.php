@@ -73,6 +73,7 @@ class Zeths_WP_Help {
         // Frontend
         require_once ZETHS_WP_HELP_PLUGIN_DIR . 'includes/frontend/template-loader.php';
         require_once ZETHS_WP_HELP_PLUGIN_DIR . 'includes/frontend/assets.php';
+        require_once ZETHS_WP_HELP_PLUGIN_DIR . 'includes/frontend/navigation-cache.php';
 
         // Core functionality
         require_once ZETHS_WP_HELP_PLUGIN_DIR . 'includes/permissions.php';
@@ -84,6 +85,7 @@ class Zeths_WP_Help {
         Zeths_WP_Help_Admin_Assets::instance();
         Zeths_WP_Help_Template_Loader::instance();
         Zeths_WP_Help_Frontend_Assets::instance();
+        Zeths_WP_Help_Navigation_Cache::instance();
         Zeths_WP_Help_Permissions::instance();
     }
 

@@ -17,39 +17,12 @@ get_header();
         <!-- Sidebar Navigation -->
         <aside class="zeths-wp-help-sidebar">
             <?php
-            // Get all accessible documentation pages
-            $permissions = Zeths_WP_Help_Permissions::instance();
+            // Get navigation from cache
+            $nav_cache = Zeths_WP_Help_Navigation_Cache::instance();
+            $navigation = $nav_cache->get_navigation();
 
-            $all_docs = get_posts( array(
-                'post_type' => 'documentation',
-                'posts_per_page' => -1,
-                'orderby' => 'menu_order title',
-                'order' => 'ASC',
-                'post_status' => 'publish',
-            ) );
-
-            // Filter by permissions
-            $accessible_docs = array();
-            foreach ( $all_docs as $doc ) {
-                if ( $permissions->can_view_documentation( $doc->ID ) ) {
-                    $accessible_docs[] = $doc;
-                }
-            }
-
-            // Organize into parent/child structure
-            $parent_docs = array();
-            $child_docs = array();
-
-            foreach ( $accessible_docs as $doc ) {
-                if ( $doc->post_parent == 0 ) {
-                    $parent_docs[] = $doc;
-                } else {
-                    if ( ! isset( $child_docs[ $doc->post_parent ] ) ) {
-                        $child_docs[ $doc->post_parent ] = array();
-                    }
-                    $child_docs[ $doc->post_parent ][] = $doc;
-                }
-            }
+            $parent_docs = $navigation['parent_docs'];
+            $child_docs = $navigation['child_docs'];
 
             if ( ! empty( $parent_docs ) ) {
                 echo '<nav class="zeths-wp-help-nav">';
@@ -57,24 +30,22 @@ get_header();
                 echo '<ul style="list-style: none; padding: 0; margin: 0;">';
 
                 foreach ( $parent_docs as $parent ) {
-                    $is_current = ( get_the_ID() == $parent->ID );
-                    $has_children = isset( $child_docs[ $parent->ID ] );
+                    $is_current = ( get_the_ID() == $parent['ID'] );
+                    $has_children = isset( $child_docs[ $parent['ID'] ] );
 
-                    echo '<li style="margin-bottom: 8px;">';
-                    echo '<a href="' . esc_url( get_permalink( $parent->ID ) ) . '" style="text-decoration: none; ' . ( $is_current ? 'font-weight: bold; color: #0073aa;' : 'color: #333;' ) . '">';
-                    echo esc_html( $parent->post_title );
+                    echo '<li class="zeths-wp-help-nav-item" style="margin-bottom: 8px;">';
+                    echo '<a href="' . esc_url( $parent['permalink'] ) . '" style="text-decoration: none; ' . ( $is_current ? 'font-weight: bold; color: #0073aa;' : 'color: #333;' ) . '">';
+                    echo esc_html( $parent['post_title'] );
                     echo '</a>';
 
-                    // Show children if this is current page or current page is a child
-                    $show_children = $is_current || ( get_post()->post_parent == $parent->ID );
-
-                    if ( $has_children && $show_children ) {
-                        echo '<ul style="list-style: none; padding-left: 16px; margin-top: 8px;">';
-                        foreach ( $child_docs[ $parent->ID ] as $child ) {
-                            $is_current_child = ( get_the_ID() == $child->ID );
+                    // Always show children if they exist
+                    if ( $has_children ) {
+                        echo '<ul class="zeths-wp-help-nav-children" style="list-style: none; padding-left: 16px; margin-top: 8px;">';
+                        foreach ( $child_docs[ $parent['ID'] ] as $child ) {
+                            $is_current_child = ( get_the_ID() == $child['ID'] );
                             echo '<li style="margin-bottom: 4px;">';
-                            echo '<a href="' . esc_url( get_permalink( $child->ID ) ) . '" style="text-decoration: none; font-size: 14px; ' . ( $is_current_child ? 'font-weight: bold; color: #0073aa;' : 'color: #666;' ) . '">';
-                            echo esc_html( $child->post_title );
+                            echo '<a href="' . esc_url( $child['permalink'] ) . '" style="text-decoration: none; font-size: 14px; ' . ( $is_current_child ? 'font-weight: bold; color: #0073aa;' : 'color: #666;' ) . '">';
+                            echo esc_html( $child['post_title'] );
                             echo '</a>';
                             echo '</li>';
                         }
@@ -139,10 +110,10 @@ get_header();
                     // Create a flat list of all accessible docs in order
                     $flat_docs = array();
                     foreach ( $parent_docs as $parent ) {
-                        $flat_docs[] = $parent->ID;
-                        if ( isset( $child_docs[ $parent->ID ] ) ) {
-                            foreach ( $child_docs[ $parent->ID ] as $child ) {
-                                $flat_docs[] = $child->ID;
+                        $flat_docs[] = $parent['ID'];
+                        if ( isset( $child_docs[ $parent['ID'] ] ) ) {
+                            foreach ( $child_docs[ $parent['ID'] ] as $child ) {
+                                $flat_docs[] = $child['ID'];
                             }
                         }
                     }
