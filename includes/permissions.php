@@ -182,7 +182,7 @@ class Zeths_WP_Help_Permissions {
             $message .= '<p>' . esc_html__( 'You do not have permission to view this documentation.', 'zeths-wp-help' ) . '</p>';
 
             if ( ! is_user_logged_in() ) {
-                $message .= '<p><a href="' . esc_url( wp_login_url( get_permalink() ) ) . '">' . esc_html__( 'Please log in to continue.', 'zeths-wp-help' ) . '</a></p>';
+                $message .= $this->get_login_prompt();
             }
 
             $message .= '</div>';
@@ -191,5 +191,208 @@ class Zeths_WP_Help_Permissions {
         }
 
         return $content;
+    }
+
+    /**
+     * Get the login prompt based on settings
+     *
+     * @return string HTML for login prompt
+     */
+    private function get_login_prompt() {
+        $login_warning = get_option( 'zeths_wp_help_login_warning', 'link' );
+
+        switch ( $login_warning ) {
+            case 'form':
+                return $this->get_wordpress_login_form();
+
+            case 'swingshoes':
+                return $this->get_swingshoes_login_form();
+
+            case 'link':
+            default:
+                return '<p><a href="' . esc_url( wp_login_url( get_permalink() ) ) . '">' . esc_html__( 'Please log in to continue.', 'zeths-wp-help' ) . '</a></p>';
+        }
+    }
+
+    /**
+     * Get WordPress login form
+     *
+     * @return string HTML for WordPress login form
+     */
+    private function get_wordpress_login_form() {
+        $args = array(
+            'echo' => false,
+            'redirect' => get_permalink(),
+            'form_id' => 'zeths-wp-help-login-form',
+            'label_username' => __( 'Username or Email Address', 'zeths-wp-help' ),
+            'label_password' => __( 'Password', 'zeths-wp-help' ),
+            'label_remember' => __( 'Remember Me', 'zeths-wp-help' ),
+            'label_log_in' => __( 'Log In', 'zeths-wp-help' ),
+            'remember' => true,
+        );
+
+        $form = wp_login_form( $args );
+
+        return '<div class="zeths-wp-help-login-form-wrapper" style="margin-top: 20px; padding: 20px; background: #fff; border: 1px solid #ddd; border-radius: 4px;">' . $form . '</div>';
+    }
+
+    /**
+     * Get SwingShoes custom login form
+     *
+     * @return string HTML for SwingShoes login form
+     */
+    private function get_swingshoes_login_form() {
+        // Check if the SwingShoes email login class exists
+        if ( ! class_exists( 'Swingshoes_Email_Login_Link' ) ) {
+            // Fallback to standard login link if SwingShoes plugin is not available
+            return '<p><a href="' . esc_url( wp_login_url( get_permalink() ) ) . '">' . esc_html__( 'Please log in to continue.', 'zeths-wp-help' ) . '</a></p>';
+        }
+
+        ob_start();
+        ?>
+        <div class="swingshoes-email-login-embedded" style="margin-top: 20px; padding: 20px; background: #fff; border: 1px solid #ddd; border-radius: 4px;">
+            <div class="zeths-email-login-wrapper">
+                <h4 style="margin-top: 0;"><?php _e( 'Login', 'zeths-wp-help' ); ?></h4>
+
+                <form id="zeths-email-login-form" class="zeths-email-login-form" method="post">
+                    <p class="email-login-description" style="margin-bottom: 15px; color: #666; font-size: 0.95em;">
+                        <?php _e( 'Enter your email address and we\'ll send you a login link.', 'zeths-wp-help' ); ?>
+                    </p>
+
+                    <p style="margin-bottom: 15px;">
+                        <label for="zeths_email_login_email" style="display: block; margin-bottom: 5px; font-weight: 500;">
+                            <?php _e( 'Email Address', 'zeths-wp-help' ); ?>&nbsp;<span class="required" style="color: #d63638;">*</span>
+                        </label>
+                        <input type="email"
+                               class="zeths-email-input"
+                               name="email"
+                               id="zeths_email_login_email"
+                               value=""
+                               style="width: 100%; padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px;"
+                               autocomplete="email"
+                               required>
+                    </p>
+
+                    <p style="margin-bottom: 15px;">
+                        <button type="submit"
+                                class="zeths-email-login-submit"
+                                name="email_login_submit"
+                                value="Send login link"
+                                style="background: var(--theme-button-background-initial-color, #9F8250); color: var(--theme-button-text-initial-color, #fff); border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-size: 14px; font-weight: 500;">
+                            <?php _e( 'Send login link', 'zeths-wp-help' ); ?>
+                        </button>
+                    </p>
+
+                    <div class="zeths-email-login-message" style="display: none; margin-top: 15px; padding: 15px; border-radius: 4px;"></div>
+                </form>
+
+                <p class="email-login-alternative" style="margin-top: 20px; color: #666; font-size: 0.9em;">
+                    <a href="#" class="zeths-show-password-login" style="color: inherit; text-decoration: underline;">
+                        <?php _e( 'Prefer to login using password?', 'zeths-wp-help' ); ?>
+                    </a>
+                </p>
+            </div>
+
+            <div class="zeths-password-login-wrapper" style="display: none;">
+                <h4 style="margin-top: 0;"><?php _e( 'Login with Password', 'zeths-wp-help' ); ?></h4>
+                <?php
+                $args = array(
+                    'echo' => true,
+                    'redirect' => get_permalink(),
+                    'form_id' => 'zeths-password-login-form',
+                    'label_username' => __( 'Username or Email Address', 'zeths-wp-help' ),
+                    'label_password' => __( 'Password', 'zeths-wp-help' ),
+                    'label_remember' => __( 'Remember Me', 'zeths-wp-help' ),
+                    'label_log_in' => __( 'Log In', 'zeths-wp-help' ),
+                    'remember' => true,
+                );
+                wp_login_form( $args );
+                ?>
+                <p style="margin-top: 20px; color: #666; font-size: 0.9em;">
+                    <a href="#" class="zeths-show-email-login" style="color: inherit; text-decoration: underline;">
+                        <?php _e( 'Back to email login', 'zeths-wp-help' ); ?>
+                    </a>
+                </p>
+            </div>
+        </div>
+
+        <script>
+        jQuery(document).ready(function($) {
+            // Toggle between email and password login
+            $('.zeths-show-password-login').on('click', function(e) {
+                e.preventDefault();
+                $('.zeths-email-login-wrapper').hide();
+                $('.zeths-password-login-wrapper').show();
+            });
+
+            $('.zeths-show-email-login').on('click', function(e) {
+                e.preventDefault();
+                $('.zeths-password-login-wrapper').hide();
+                $('.zeths-email-login-wrapper').show();
+            });
+
+            // Handle email login form submission
+            $('#zeths-email-login-form').on('submit', function(e) {
+                e.preventDefault();
+
+                var $form = $(this);
+                var $button = $form.find('.zeths-email-login-submit');
+                var $message = $form.find('.zeths-email-login-message');
+                var email = $form.find('input[name="email"]').val();
+
+                // Disable button and show loading state
+                $button.prop('disabled', true).text('<?php esc_js( _e( 'Sending...', 'zeths-wp-help' ) ); ?>');
+                $message.hide();
+
+                // Submit via AJAX
+                $.ajax({
+                    url: '<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>',
+                    type: 'POST',
+                    data: {
+                        action: 'send_email_login_link',
+                        email: email,
+                        redirect_to: '<?php echo esc_url( get_permalink() ); ?>'
+                    },
+                    success: function(response) {
+                        if (response.success) {
+                            $message.removeClass('error').addClass('success')
+                                   .css({
+                                       'background-color': '#d4edda',
+                                       'border': '1px solid #c3e6cb',
+                                       'color': '#155724'
+                                   })
+                                   .html(response.data.message)
+                                   .fadeIn();
+                            $form.find('input[name="email"]').val('');
+                        } else {
+                            $message.removeClass('success').addClass('error')
+                                   .css({
+                                       'background-color': '#f8d7da',
+                                       'border': '1px solid #f5c6cb',
+                                       'color': '#721c24'
+                                   })
+                                   .html(response.data.message || '<?php esc_js( _e( 'An error occurred. Please try again.', 'zeths-wp-help' ) ); ?>')
+                                   .fadeIn();
+                        }
+                    },
+                    error: function() {
+                        $message.removeClass('success').addClass('error')
+                               .css({
+                                   'background-color': '#f8d7da',
+                                   'border': '1px solid #f5c6cb',
+                                   'color': '#721c24'
+                               })
+                               .html('<?php esc_js( _e( 'An error occurred. Please try again.', 'zeths-wp-help' ) ); ?>')
+                               .fadeIn();
+                    },
+                    complete: function() {
+                        $button.prop('disabled', false).text('<?php esc_js( _e( 'Send login link', 'zeths-wp-help' ) ); ?>');
+                    }
+                });
+            });
+        });
+        </script>
+        <?php
+        return ob_get_clean();
     }
 }
